@@ -1,0 +1,100 @@
+_min_copier_version: "9.0.0"
+
+# Copier's default excludes are replaced when _exclude is set, so keep them here
+# and add this repository's ignored/generated paths.
+_exclude:
+  - copier.yaml
+  - copier.yml
+  - "~*"
+  - "*.py[co]"
+  - __pycache__
+  - .git
+  - .DS_Store
+  - .svn
+  - .env
+  - .envrc
+  - .mcp.json
+  - mcp.json
+  - .agentsmesh/mcp.json
+  - agentsmesh.local.yaml
+  - .agentsmeshcache
+  - .agentsmesh/.lock.tmp
+  - .agentsmesh/packs
+  - .agentsmesh/packs/**
+  - .agents
+  - .agents/**
+  - .pi/skills
+  - .pi/skills/**
+  - skills
+  - skills/**
+  - .mux
+  - .mux/**
+  - .claude
+  - .claude/**
+  - .codex
+  - .codex/**
+  - .opencode
+  - .opencode/**
+  - skills-lock.json
+  - opencode.json
+  - opencode.jsonc
+  - CLAUDE.md
+  - .todos
+  - .todos/**
+  - docs
+  - docs/**
+  - copier
+  - copier/**
+
+_tasks:
+  - "td init | echo N"
+  - "skillshare init -p -m copy --targets universal,claude,opencode,pi"
+  - "skillshare install -p -y marcus/td/td-task-management"
+  - "skillshare install -p mattpocock/skills --skill grill-me,grill-with-docs,improve-codebase-architecture,setup-matt-pocock-skills,to-issues,to-prd,triage,write-a-skill,zoom-out"
+  - "skillshare sync -p"
+  - "npx -y agentsmesh generate"
+
+project_name:
+  type: str
+  help: Project display name
+  default: "{{ project_name | default(_folder_name) }}"
+
+project_slug:
+  type: str
+  help: Path-friendly project slug
+  default: "{{ project_slug | default(_folder_name) }}"
+
+project_path:
+  type: str
+  help: Project path recorded in .project.json
+  default: "{{ project_slug }}"
+
+project_url:
+  type: str
+  help: Project URL recorded in .project.json
+  default: ""
+
+description:
+  type: str
+  help: Short project description
+  default: "{{ description | default('') }}"
+
+license:
+  type: str
+  help: License identifier
+  default: "{{ license | default('MIT') }}"
+
+status:
+  type: str
+  help: Project status
+  default: active
+
+tags:
+  type: yaml
+  help: Project tags
+  default: []
+
+todos:
+  type: bool
+  help: Enable todo/task tracking metadata
+  default: true

@@ -1,0 +1,32 @@
+{
+  "project": {
+    "name": {{ project_name | to_nice_json }},
+    "slug": {{ project_slug | to_nice_json }},
+    "path": {{ project_path | to_nice_json }},
+    "url": {{ project_url | to_nice_json }},
+    "description": {{ description | to_nice_json }},
+    "status": {{ status | to_nice_json }},
+    "createdAt": "{{ '%Y-%m-%dT%H:%M:%SZ' | strftime }}",
+    "license": {{ license | to_nice_json }},
+    "notes": "",
+    "tech": {
+      "languages": [],
+      "frameworks": []
+    },
+    "tags": {{ tags | to_nice_json }},
+    "todos": {{ todos | to_nice_json }},
+    "template": {
+      "lastUpdateMode": "copier"
+    },
+    "scaffold": {
+      "exec": [
+        "td init | echo N",
+        "skillshare init -p -m copy --targets universal,claude,opencode,pi",
+        "skillshare install -p -y marcus/td/td-task-management",
+        "skillshare install -p mattpocock/skills --skill grill-me,grill-with-docs,improve-codebase-architecture,setup-matt-pocock-skills,to-issues,to-prd,triage,write-a-skill,zoom-out",
+        "skillshare sync -p"
+      ],
+      "env": {}
+    }
+  }
+}
