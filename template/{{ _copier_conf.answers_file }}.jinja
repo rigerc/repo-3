@@ -1,0 +1,27 @@
+{# mkproject discovery marker #}
+{# ========================================================================== #}
+{# This file is HOW mkproject discovers your project.                         #}
+{#                                                                             #}
+{# mkproject scans each profile root one level deep for this file. If it      #}
+{# exists, the directory is treated as a project and the answers within are   #}
+{# displayed in the TUI dashboard.                                            #}
+{#                                                                             #}
+{# Fields mkproject reads from this file:                                     #}
+{#   project_name   → displayed name (falls back to directory name)           #}
+{#   project_slug   → CLI lookup key (mkproject open <slug>)                  #}
+{#   description    → shown in dashboard list and detail screen               #}
+{#   tags           → displayed as badges (YAML list)                         #}
+{#   status         → visual classification (active/paused/archived/...)      #}
+{#   language       → shown as metadata                                       #}
+{#   category       → grouping/organization field                             #}
+{#   visibility     → displayed as badge (private/public)                     #}
+{#   created_at     → shown as creation date (ISO 8601 or YYYY-MM-DD)         #}
+{#   _src_path      → template source (displayed in project detail)           #}
+{#   _commit        → template version commit hash                            #}
+{#                                                                             #}
+{# NEVER EDIT THIS FILE manually — use `copier update --defaults              #}
+{# --data key=value` instead, or change answers through mkproject's           #}
+{# recopy workflow.                                                            #}
+{# ========================================================================== #}
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+{{ dict(_copier_answers, created_year=created_year) | to_nice_yaml -}}

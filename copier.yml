@@ -1,7 +1,44 @@
+# =============================================================================
+# mkproject-friendly Copier Template
+# =============================================================================
+#
+# This template is designed to work seamlessly with mkproject, a local-first
+# personal project workspace built around Copier templates.
+#
+# How mkproject uses this template:
+#   ┌─────────────────────────────────────────────────────────────────────┐
+#   │  mkproject discovers projects by scanning profile roots for        │
+#   │  .copier-answers.yml (the _answers_file). It reads the answer      │
+#   │  fields below — project_name, description, tags, status, etc. —   │
+#   │  and displays them in its TUI dashboard.                            │
+#   │                                                                     │
+#   │  Profile-level defaultAnswers in mkproject are passed via           │
+#   │  `--data key=value` to copier copy. All questions below have        │
+#   │  defaults so --defaults mode works without interactive prompts.     │
+#   │                                                                     │
+#   │  mkproject invokes: copy, update, recopy, check-update — all        │
+#   │  flags (--trust, --vcs-ref, --defaults, --skip-answered,            │
+#   │  --conflict) are passed through to Copier.                          │
+#   └─────────────────────────────────────────────────────────────────────┘
+#
+
+# ---- Settings ----------------------------------------------------------------
+# These _-prefixed keys configure Copier's behavior, not user prompts.
+
+# mkproject requires Copier 9.0+ for consistent answers-file and task behavior.
 _min_copier_version: "9.0.0"
 
-# Copier's default excludes are replaced when _exclude is set, so keep them here
-# and add this repository's ignored/generated paths.
+# The template lives in a subdirectory so copier.yml and metadata stay
+# separate from the rendered content.
+_subdirectory: template
+
+# mkproject discovers projects by scanning for this file one level deep
+# under each profile root. The default (.copier-answers.yml) is what
+# mkproject looks for — keep it unless you have a reason to change it.
+_answers_file: .copier-answers.yml
+
+# _exclude replaces the default exclusion list. We retain Copier's defaults
+# and add paths that mkproject's scaffold service should ignore.
 _exclude:
   - copier.yaml
   - copier.yml
@@ -46,55 +83,297 @@ _exclude:
   - copier
   - copier/**
 
+# Files that should only be created during the initial copy, not overwritten
+# on subsequent updates.
+_skip_if_exists:
+  - README.md
+  - Taskfile.yml
+  - .env
+  - .env.example
+  - .agentsmesh
+  - .agentsmesh/**
+  - .github/workflows/*
+
+# ---- Tasks (post-generation / post-update commands) -------------------------
+#
+# Tasks run after Copier finishes rendering. They require --trust from the
+# consumer. mkproject's config allows marking individual templates as trusted.
+#
+# The `when` key restricts tasks to the initial copy operation so updates
+# don't re-run destructive or one-time setup.
+
 _tasks:
-  - "td init | echo N"
-  - "skillshare init -p -m copy --targets universal,claude,opencode,pi"
-  - "skillshare install -p -y marcus/td/td-task-management"
-  - "skillshare install -p mattpocock/skills --skill grill-me,grill-with-docs,improve-codebase-architecture,setup-matt-pocock-skills,to-issues,to-prd,triage,write-a-skill,zoom-out"
-  - "skillshare sync -p"
-  - "npx -y agentsmesh generate"
+  - command: [git, init]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_git }}"
+  - command: >-
+      sh -c 'command -v td >/dev/null || { echo "td is required for init_td=true" >&2; exit 1; }; td init | echo N'
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_td }}"
+  - command: >-
+      sh -c 'command -v skillshare >/dev/null || { echo "skillshare is required for init_skillshare=true" >&2; exit 1; }; skillshare init -p -m copy --targets {{ skillshare_targets | join(',') }}'
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_skillshare }}"
+  - command: [skillshare, search, -p, "{{ skill_search_query }}", --hub]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_skillshare and search_skills }}"
+  - command: [skillshare, install, -p, -y, marcus/td/td-task-management]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_skillshare and init_td }}"
+  - command:
+      [
+        skillshare,
+        install,
+        -p,
+        mattpocock/skills,
+        --skill,
+        "grill-me,grill-with-docs,improve-codebase-architecture,setup-matt-pocock-skills,to-issues,to-prd,triage,write-a-skill,zoom-out",
+      ]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_skillshare and install_matt_pocock_skills }}"
+  - command: [skillshare, sync, -p]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_skillshare }}"
+  - command: >-
+      sh -c 'command -v npx >/dev/null || { echo "npx is required for init_agentsmesh=true" >&2; exit 1; }; npx -y agentsmesh generate'
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_agentsmesh }}"
+  - command: [git, add, .]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_git and initial_commit }}"
+  - command: [git, commit, -m, "chore: scaffold project"]
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_git and initial_commit }}"
+  - command: >-
+      sh -c 'command -v gh >/dev/null || { echo "gh is required for create_github_repo=true" >&2; exit 1; }; gh auth status >/dev/null; gh repo create {{ github_owner ~ '/' if github_owner else '' }}{{ project_slug }} --source=. --{{ github_visibility }} --push'
+    working_directory: "."
+    when: "{{ _copier_operation == 'copy' and init_git and create_github_repo }}"
+
+# ---- Messages ----------------------------------------------------------------
+#
+# Messages are displayed by Copier before and after copy/update. mkproject
+# captures these through the Copier CLI output.
+
+_message_before_copy: |
+  This trusted Copier template can run local setup commands.
+
+  Depending on your answers, it may run git, gh, td, skillshare, npx/agentsmesh,
+  and related setup. Review the template before continuing and use --trust only
+  for templates you control or have audited.
+
+_message_after_copy: |
+  Project "{{ project_name }}" has been scaffolded.
+
+  Next steps:
+    cd {{ _copier_conf.dst_path }}
+  {%- if not init_git %}
+    git init
+  {%- endif %}
+  {%- if init_skillshare and search_skills %}
+    Review the Skillshare search results for: {{ skill_search_query }}
+  {%- endif %}
+  {%- if init_agentsmesh %}
+    Review generated AI tool configuration files.
+  {%- endif %}
+
+_message_after_update: |
+  Project "{{ project_name }}" has been updated from the template.
+
+# =============================================================================
+# QUESTIONS
+# =============================================================================
+#
+# Each question below maps to an answer field that mkproject reads from
+# .copier-answers.yml. The comment above each question explains which
+# mkproject feature consumes that field.
+#
+# All questions have a `default` so mkproject's --defaults flag can
+# skip interactive prompts entirely.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Computed values — never prompted, never stored in answers, available as
+# template variables.
+# ---------------------------------------------------------------------------
+
+current_year:
+  type: str
+  default: "{{ '%Y' | strftime }}"
+  when: false
+
+created_year:
+  type: str
+  default: "{{ created_year | default(current_year) }}"
+  when: false
+
+# ---------------------------------------------------------------------------
+# mkproject reads: project_name
+# Displayed as the primary project label in mkproject's TUI dashboard,
+# project list, and detail screen. Falls back to the directory name if
+# absent.
+# ---------------------------------------------------------------------------
 
 project_name:
   type: str
   help: Project display name
   default: "{{ project_name | default(_folder_name) }}"
 
+# ---------------------------------------------------------------------------
+# mkproject reads: project_slug
+# Used for CLI lookups (mkproject open <slug>) and as the directory name.
+# Must be lowercase, start with a letter, and use hyphens.
+# ---------------------------------------------------------------------------
+
 project_slug:
   type: str
   help: Path-friendly project slug
-  default: "{{ project_slug | default(_folder_name) }}"
+  default: "{{ project_slug | default(project_name | lower | regex_replace('[^a-z0-9]+', '-') | regex_replace('^-+|-+$', '')) }}"
+  validator: >-
+    {% if not (project_slug | regex_search('^[a-z][a-z0-9-]*$')) %}
+    Use lowercase letters, digits, and dashes; start with a letter.
+    {% endif %}
 
-project_path:
-  type: str
-  help: Project path recorded in .project.json
-  default: "{{ project_slug }}"
-
-project_url:
-  type: str
-  help: Project URL recorded in .project.json
-  default: ""
+# ---------------------------------------------------------------------------
+# mkproject reads: description
+# Displayed in the TUI dashboard project list and detail screen. Supports
+# plain text (not markdown).
+# ---------------------------------------------------------------------------
 
 description:
   type: str
   help: Short project description
   default: "{{ description | default('') }}"
 
+# ---------------------------------------------------------------------------
+# mkproject reads: license
+# Displayed in the project detail screen. Not a core filter field but shown
+# as metadata.
+# ---------------------------------------------------------------------------
+
 license:
   type: str
   help: License identifier
+  choices:
+    - MIT
+    - Apache-2.0
+    - GPL-3.0-only
+    - BSD-3-Clause
+    - UNLICENSED
   default: "{{ license | default('MIT') }}"
+
+# ---------------------------------------------------------------------------
+# mkproject reads: status
+# Used for filtering and visual classification in the TUI. Supported values:
+# active, paused, archived, experimental, abandoned.
+# ---------------------------------------------------------------------------
 
 status:
   type: str
   help: Project status
+  choices:
+    - active
+    - paused
+    - archived
   default: active
+
+# ---------------------------------------------------------------------------
+# mkproject reads: tags (as a YAML list)
+# Displayed as badges on the project detail screen and usable in search.
+# Stored as a YAML array in .copier-answers.yml.
+# ---------------------------------------------------------------------------
 
 tags:
   type: yaml
   help: Project tags
   default: []
 
-todos:
+# ---------------------------------------------------------------------------
+# Git initialization
+# ---------------------------------------------------------------------------
+
+init_git:
   type: bool
-  help: Enable todo/task tracking metadata
+  help: Initialize a Git repository?
   default: true
+
+initial_commit:
+  type: bool
+  help: Create an initial Git commit?
+  default: true
+  when: "{{ init_git }}"
+
+create_github_repo:
+  type: bool
+  help: Create a GitHub repository too?
+  default: false
+  when: "{{ init_git }}"
+
+github_visibility:
+  type: str
+  help: GitHub repository visibility
+  choices:
+    - private
+    - public
+    - internal
+  default: private
+  when: "{{ init_git and create_github_repo }}"
+
+github_owner:
+  type: str
+  help: Optional GitHub owner or organization
+  default: ""
+  when: "{{ init_git and create_github_repo }}"
+
+# ---------------------------------------------------------------------------
+# AI agent / skill tooling
+# ---------------------------------------------------------------------------
+
+init_td:
+  type: bool
+  help: Initialize td task tracking?
+  default: true
+
+init_skillshare:
+  type: bool
+  help: Initialize Skillshare?
+  default: true
+
+skillshare_targets:
+  type: str
+  multiselect: true
+  help: Skillshare targets to initialize
+  choices:
+    - universal
+    - claude
+    - codex
+    - opencode
+    - pi
+  default: '["universal", "claude", "opencode", "pi"]'
+  when: "{{ init_skillshare }}"
+
+install_matt_pocock_skills:
+  type: bool
+  help: Install selected skills from mattpocock/skills?
+  default: true
+  when: "{{ init_skillshare }}"
+
+init_agentsmesh:
+  type: bool
+  help: Initialize AgentsMesh?
+  default: true
+
+search_skills:
+  type: bool
+  help: Search for skills on Skillshare Hub?
+  default: true
+  when: "{{ init_skillshare }}"
+
+skill_search_query:
+  type: str
+  help: Skillshare Hub search query
+  default: "task management"
+  validator: >-
+    {% if search_skills and not skill_search_query %}
+    Provide a search query, or disable skill search.
+    {% endif %}
+  when: "{{ init_skillshare and search_skills }}"

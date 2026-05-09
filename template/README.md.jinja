@@ -1,0 +1,40 @@
+{# mkproject reads these rendered fields for display in its TUI #}
+{# ========================================================================== #}
+{# The `description`, `status`, `license`, and `tags` sections below are     #}
+{# extracted from .copier-answers.yml by mkproject and shown in the          #}
+{# dashboard project list and detail screen.                                  #}
+{#                                                                             #}
+{# When a user runs `mkproject update`, Copier re-renders this file from      #}
+{# the template, preserving customizations where _skip_if_exists is set.      #}
+{# ========================================================================== #}
+# {{ project_name }}
+
+{% if description %}{{ description }}{% else %}Project scaffolded from a Copier template via mkproject.{% endif %}
+
+## Overview
+
+- Status: `{{ status }}`
+- License: `{{ license }}`
+- Created: `{{ created_year }}`
+{% if tags %}- Tags: {{ tags | join(', ') }}
+{% endif %}
+
+## Tooling
+
+{% if init_td %}- td task tracking was initialized.
+{% endif %}{% if init_skillshare %}- Skillshare was initialized for: `{{ skillshare_targets | join(',') }}`.
+{% endif %}{% if init_agentsmesh %}- AgentsMesh configuration was generated.
+{% endif %}
+## Updating from the template
+
+If this project was generated with Copier, update it with:
+
+```sh
+copier update -a .copier-answers.yml
+```
+
+Alternatively, use mkproject's update workflow:
+
+```sh
+mkproject update {{ project_slug }}
+```

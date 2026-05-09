@@ -1,3 +1,9 @@
+<!--
+  mkproject: this AGENTS.md is the integration point for AI coding agents.
+  When init_agentsmesh is enabled, agentsmesh generate populates it with
+  rule indices and the generation contract shown below.
+-->
+
 <!-- agentsmesh:codex-rule-index:start -->
 ## Additional Rule Files
 - [Project conventions](.codex/instructions/common.md): General guidance with no file glob restriction.
