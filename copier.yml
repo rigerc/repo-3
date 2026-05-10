@@ -348,7 +348,7 @@ skillshare_targets:
     - codex
     - opencode
     - pi
-  default: '["universal", "claude", "opencode", "pi"]'
+  default: '["universal", "claude", "opencode"]'
   when: "{{ init_skillshare }}"
 
 install_matt_pocock_skills:

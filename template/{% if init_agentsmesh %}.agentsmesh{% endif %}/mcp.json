@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "agentsmesh": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "agentsmesh",
+        "mcp"
+      ]
+    },
+    "projscan": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "projscan",
+        "mcp"
+      ]
+    }
+  }
+}
